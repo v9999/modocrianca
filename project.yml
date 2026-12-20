@@ -1,0 +1,59 @@
+# Gera o ModoCrianca.xcodeproj no macOS:
+#   brew install xcodegen
+#   cd ModoCrianca
+#   xcodegen generate
+#
+# O projeto é iPad-only (TARGETED_DEVICE_FAMILY = 2) e iPadOS 17+.
+
+name: ModoCrianca
+
+options:
+  bundleIdPrefix: com.exemplo
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+
+targets:
+  ModoCrianca:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: ModoCrianca
+        excludes:
+          - "Info.plist"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.exemplo.modocrianca
+        PRODUCT_NAME: ModoCrianca
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "2"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: ModoCrianca/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+
+# Scheme compartilhado, necessário para `xcodebuild -scheme ModoCrianca`
+# funcionar em CI (sem isso o GitHub Actions não enxerga o esquema).
+schemes:
+  ModoCrianca:
+    build:
+      targets:
+        ModoCrianca: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
