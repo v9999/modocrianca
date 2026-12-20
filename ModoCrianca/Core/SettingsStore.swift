@@ -1,17 +1,16 @@
+import Combine
 import Foundation
-import Observation
 
 /// Fonte única de verdade das configurações.
 ///
 /// Toda mutação passa por `update`, que grava em disco imediatamente.
 /// Isso evita o clássico problema de `didSet` não disparar em propriedades
-/// observadas e garante que nada se perca se o app for encerrado pelo sistema.
-@Observable
-final class SettingsStore {
+/// publicadas e garante que nada se perca se o app for encerrado pelo sistema.
+final class SettingsStore: ObservableObject {
     private static let storageKey = "parental.settings.v1"
 
-    @ObservationIgnored private let defaults: UserDefaults
-    private(set) var settings: ParentalSettings
+    private let defaults: UserDefaults
+    @Published private(set) var settings: ParentalSettings
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Painel dos pais. Tudo aqui exige ter passado pela senha.
 struct ParentHomeView: View {
-    @Environment(SettingsStore.self) private var store
-    @Environment(UsageTracker.self) private var usage
+    @EnvironmentObject private var store: SettingsStore
+    @EnvironmentObject private var usage: UsageTracker
 
     var startKidMode: () -> Void
 

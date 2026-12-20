@@ -1,5 +1,5 @@
+import Combine
 import Foundation
-import Observation
 
 /// Conta o tempo de uso do dia e avisa quando o limite estoura.
 ///
@@ -10,16 +10,15 @@ import Observation
 /// Limitação: o estouro é detectado quando o app volta ao primeiro plano.
 /// Para agir dentro de outros apps seria necessário o framework DeviceActivity
 /// (entitlement Family Controls).
-@Observable
-final class UsageTracker {
-    @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var dayKey: String
-    @ObservationIgnored private var lastTick: Date?
+final class UsageTracker: ObservableObject {
+    private let defaults: UserDefaults
+    private var timer: Timer?
+    private var dayKey: String
+    private var lastTick: Date?
 
-    private(set) var usedSeconds: Double = 0
-    private(set) var limitSeconds: Double?
-    private(set) var isRunning = false
+    @Published private(set) var usedSeconds: Double = 0
+    @Published private(set) var limitSeconds: Double?
+    @Published private(set) var isRunning = false
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

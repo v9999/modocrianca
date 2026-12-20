@@ -2,9 +2,9 @@ import SwiftUI
 
 /// Tela da criança: só os apps liberados, em botões grandes.
 struct KidHomeView: View {
-    @Environment(SettingsStore.self) private var store
-    @Environment(UsageTracker.self) private var usage
-    @Environment(VolumeCapController.self) private var volume
+    @EnvironmentObject private var store: SettingsStore
+    @EnvironmentObject private var usage: UsageTracker
+    @EnvironmentObject private var volume: VolumeCapController
 
     var onRequestExit: () -> Void
     /// Avisa que estamos saindo para outro app, para não rebloquear ao voltar.

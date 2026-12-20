@@ -1,6 +1,6 @@
 import AVFoundation
+import Combine
 import MediaPlayer
-import Observation
 import UIKit
 
 /// Limita o volume do sistema enquanto o modo criança está ativo.
@@ -14,19 +14,18 @@ import UIKit
 /// - Os botões físicos de volume continuam funcionando; o teto é reaplicado
 ///   logo depois (KVO + verificação periódica), causando um "puxão" visível.
 /// - Não existe API oficial para travar o volume do sistema.
-@Observable
-final class VolumeCapController {
+final class VolumeCapController: ObservableObject {
     /// Teto atual, de 0 a 1.
-    private(set) var cap: Float = 0.35
-    private(set) var systemVolume: Float = 0
-    private(set) var isRunning = false
-    private(set) var corrections: Int = 0
+    @Published private(set) var cap: Float = 0.35
+    @Published private(set) var systemVolume: Float = 0
+    @Published private(set) var isRunning = false
+    @Published private(set) var corrections: Int = 0
 
-    @ObservationIgnored private weak var slider: UISlider?
-    @ObservationIgnored private weak var volumeView: MPVolumeView?
-    @ObservationIgnored private var observation: NSKeyValueObservation?
-    @ObservationIgnored private var pollTimer: Timer?
-    @ObservationIgnored private var isApplying = false
+    private weak var slider: UISlider?
+    private weak var volumeView: MPVolumeView?
+    private var observation: NSKeyValueObservation?
+    private var pollTimer: Timer?
+    private var isApplying = false
 
     private var session: AVAudioSession { AVAudioSession.sharedInstance() }
 

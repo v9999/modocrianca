@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Portão de entrada dos pais: senha + Face ID/Touch ID + bloqueio progressivo.
 struct ParentGateView: View {
-    @Environment(ParentalAuth.self) private var auth
-    @Environment(SettingsStore.self) private var store
+    @EnvironmentObject private var auth: ParentalAuth
+    @EnvironmentObject private var store: SettingsStore
 
     var title: String = "Área dos pais"
     var subtitle: String = "Digite a senha parental para continuar."

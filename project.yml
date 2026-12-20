@@ -3,14 +3,14 @@
 #   cd ModoCrianca
 #   xcodegen generate
 #
-# O projeto é iPad-only (TARGETED_DEVICE_FAMILY = 2) e iPadOS 17+.
+# O projeto é iPad-only (TARGETED_DEVICE_FAMILY = 2) e iPadOS 16+.
 
 name: ModoCrianca
 
 options:
   bundleIdPrefix: com.exemplo
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "16.0"
   createIntermediateGroups: true
 
 settings:
@@ -21,7 +21,7 @@ targets:
   ModoCrianca:
     type: application
     platform: iOS
-    deploymentTarget: "17.0"
+    deploymentTarget: "16.0"
     sources:
       - path: ModoCrianca
         excludes:

@@ -1,4 +1,4 @@
-# Modo Criança
+# Modo Criança — iPadOS 16+
 
 App SwiftUI (iPad-only) que funciona como uma "tela infantil" com senha parental,
 apps liberados, teto de volume e limite diário de uso.
@@ -70,7 +70,7 @@ do Acesso Guiado (um iPad) ou do Modo App Único via MDM (escolas).
 
 ## Como compilar
 
-Requisitos: macOS com **Xcode 15+**, iPad com **iPadOS 17+**, conta Apple
+Requisitos: macOS com **Xcode 15+**, iPad com **iPadOS 16+** (testado em 16.6), conta Apple
 (gratuita serve para testar no aparelho por 7 dias; paga para distribuir).
 
 ### Opção A — XcodeGen (recomendado)
@@ -89,7 +89,7 @@ escolha seu Team e troque o Bundle Identifier (`com.exemplo.modocrianca`).
 
 1. Xcode › *File › New › Project › App*.
 2. Nome `ModoCrianca`, Interface **SwiftUI**, Language **Swift**.
-3. Em *Deployment Info*: **iPad only**, iOS **17.0**.
+3. Em *Deployment Info*: **iPad only**, iOS **16.0**.
 4. Apague o `ContentView.swift` e o `...App.swift` gerados.
 5. Arraste a pasta `ModoCrianca/` (a interna) para o navegador do projeto,
    marcando *Create groups* e o target do app.
@@ -113,9 +113,10 @@ de conta paga da Apple, certificado nem segredo nenhum**.
 | Workflow | Quando roda | O que faz | Precisa de |
 |---|---|---|---|
 | `iOS` (`ios.yml`) | push na `main`, PR, manual | gera o projeto com XcodeGen e compila para o **Simulador de iPad** sem assinatura; publica o `.app` como artefato por 14 dias | nada |
+| `iOS IPA (sem assinatura)` (`ios-unsigned-ipa.yml`) | só manual | compila para iPad real (arm64) e empacota um `.ipa` **sem assinar** | nada |
 | `iOS Release` (`ios-release.yml`) | só manual | gera um **IPA assinado** e, se marcado, envia para o **TestFlight** | conta paga + 4 secrets |
 
-Os dois rodam em `runs-on: macos-15` (Xcode 16.x). Se o GitHub aposentar essa
+Os três rodam em `runs-on: macos-15` (Xcode 16.x). Se o GitHub aposentar essa
 imagem, troque por outra `macos-XX` disponível (o projeto compila em Xcode 15+).
 
 ### Publicar e ver rodar
@@ -124,7 +125,7 @@ imagem, troque por outra `macos-XX` disponível (o projeto compila em Xcode 15+)
 cd ModoCrianca
 git init -b main
 git add .
-git commit -m "Modo Criança: app iPadOS 17"
+git commit -m "Modo Criança: app iPadOS 16+"
 gh repo create modo-crianca --private --source=. --push
 # sem gh: crie o repo no github.com e depois
 # git remote add origin https://github.com/SEU_USUARIO/modo-crianca.git
@@ -149,14 +150,37 @@ rodar testes — o projeto ainda não tem alvo de testes.
 - O `.xcodeproj` está no `.gitignore` porque é gerado pelo XcodeGen. Se preferir
   versioná-lo, remova `*.xcodeproj` e rode `xcodegen generate` uma vez.
 
-### IPA assinado (opcional, conta paga)
+### IPA sem assinatura (grátis) — instalar no iPad pelo Windows
+
+O workflow **iOS IPA (sem assinatura)** compila para iPad real (arm64) e empacota
+o `.ipa` **sem assinar** — nenhuma conta paga é necessária. A assinatura acontece
+depois, no seu PC, com a sua conta Apple (a gratuita serve):
+
+1. **Actions › iOS IPA (sem assinatura) › Run workflow**.
+2. Baixe o artefato **`ModoCrianca-unsigned-ipa`** (contém `ModoCrianca-unsigned.ipa`).
+3. No Windows, instale o **Sideloadly** (sideloadly.io) e o **iTunes** (para os
+   drivers do iPad).
+4. Conecte o iPad por cabo, arraste o `.ipa` para o Sideloadly, informe seu Apple
+   ID — use uma **senha de app** gerada em appleid.apple.com, não a senha normal —
+   e clique em **Start**.
+5. No iPad, confie no app: **Ajustes › Geral › VPN e Gerenciamento de
+   Dispositivo** › seu Apple ID › **Confiar**.
+
+Limites da conta gratuita: o app **expira em 7 dias** (precisa reassinar), no
+máximo 3 apps por vez, e não dá acesso a TestFlight/App Store. Se o Sideloadly
+reclamar de bundle id, troque `PRODUCT_BUNDLE_IDENTIFIER` em `project.yml` por
+algo único e rode o workflow de novo.
+
+### IPA assinado (conta paga) — TestFlight
 
 1. Troque o bundle id em `project.yml` (`PRODUCT_BUNDLE_IDENTIFIER`) por um
    único e seu (ex.: `br.com.seunome.modocrianca`).
-2. No App Store Connect › *Users and Access › Integrations › App Store Connect
-   API*, crie uma chave com papel **Admin** (ou App Manager + Developer) e
-   baixe o `.p8` (só pode baixar uma vez).
-3. Em GitHub › *Settings › Secrets and variables › Actions*, crie:
+2. Crie o app no **App Store Connect › My Apps › + › New App** com o mesmo
+   bundle id (plataforma iOS). Sem esse registro o upload do TestFlight falha.
+3. No App Store Connect › *Users and Access › Integrations › App Store Connect
+   API*, crie uma chave com papel **Admin** (ou App Manager) e baixe o `.p8`
+   (só pode baixar uma vez).
+4. Em GitHub › *Settings › Secrets and variables › Actions*, crie:
 
    | Secret | Valor |
    |---|---|
@@ -165,8 +189,17 @@ rodar testes — o projeto ainda não tem alvo de testes.
    | `ASC_ISSUER_ID` | Issuer ID (topo da página de Integrations) |
    | `ASC_PRIVATE_KEY` | conteúdo inteiro do `AuthKey_XXXX.p8`, incluindo `BEGIN`/`END` |
 
-4. Rode **Actions › iOS Release › Run workflow** (marque *upload_testflight*
-   para enviar direto ao TestFlight; o build leva alguns minutos para processar).
+5. Rode **Actions › iOS Release › Run workflow**. O `.ipa` sai em
+   **Artifacts › ModoCrianca-ipa**; marcando *upload_testflight*, o build vai
+   direto para o TestFlight (leva alguns minutos para processar).
+6. No iPad, instale o app **TestFlight** e aceite o convite em
+   *App Store Connect › TestFlight › Internal Testing* (testadores internos não
+   passam por revisão; builds expiram em 90 dias).
+
+O número de build é automático (`github.run_number`), então cada execução gera um
+build novo — o TestFlight recusa build repetido. A pergunta de exportação de
+criptografia já está respondida no `Info.plist`
+(`ITSAppUsesNonExemptEncryption = false`).
 
 Sem os secrets, o workflow termina em verde com aviso e não gera nada — não
 quebra o CI. Esse fluxo **não foi executado neste ambiente** (sem Mac); se o
@@ -317,6 +350,45 @@ Recomendações de operação:
 - [ ] Voltar de um app liberado → não pede senha.
 - [ ] Sair pelo botão Início e voltar → pede senha.
 - [ ] Acesso Guiado ativo → três cliques não saem sem o código.
+
+---
+
+## Problemas conhecidos
+
+### O app abre e fecha na hora
+
+Log de crash típico (`bug_type 309`, `termination: DYLD / Library missing`):
+
+```
+"osVersion": { "train": "iPhone OS 16.6", "build": "20G75" },
+"termination": {
+  "namespace": "DYLD", "indicator": "Library missing",
+  "reasons": ["Library not loaded: /usr/lib/swift/libswiftObservation.dylib",
+              "built for iOS 17.0 which is newer than running OS"]
+}
+```
+
+**Causa:** build com deployment target 17 rodando em iPadOS 16. O framework
+`Observation` (`@Observable`, `@Environment(Tipo.self)`) só existe a partir do
+iOS 17, e o `dyld` aborta **antes** de qualquer código do app rodar.
+
+**Estado atual:** corrigido. O alvo é **16.0** e o app usa `ObservableObject` +
+`@EnvironmentObject` (funciona de 16.0 a 26). Se o erro voltar:
+
+1. `project.yml` → `deploymentTarget: "16.0"`;
+2. nenhum `@Observable`, `@Environment(Tipo.self)` ou `.onChange(of:) { _, novo in }`
+   no código;
+3. versão do iPad em **Ajustes › Geral › Sobre** (precisa ser ≥ 16.0).
+
+### O `.app` tem só ~250 KB
+
+Normal. O runtime Swift/SwiftUI e as frameworks do sistema ficam no iPad, não
+dentro do pacote. Tamanho não indica build quebrado.
+
+### Ícone em branco na Tela Inicial
+
+O `AppIcon` está vazio de propósito; é só adicionar um PNG 1024×1024 em
+`Assets.xcassets/AppIcon.appiconset`.
 
 ---
 

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Ajuste do teto de volume + teste imediato no aparelho.
 struct VolumeSettingsView: View {
-    @Environment(SettingsStore.self) private var store
-    @Environment(VolumeCapController.self) private var volume
+    @EnvironmentObject private var store: SettingsStore
+    @EnvironmentObject private var volume: VolumeCapController
 
     var body: some View {
         List {

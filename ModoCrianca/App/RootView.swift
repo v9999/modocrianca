@@ -7,10 +7,10 @@ import UIKit
 /// `.parent`  → painel dos pais
 /// `.kid`     → tela da criança
 struct RootView: View {
-    @Environment(SettingsStore.self) private var store
-    @Environment(ParentalAuth.self) private var auth
-    @Environment(VolumeCapController.self) private var volume
-    @Environment(UsageTracker.self) private var usage
+    @EnvironmentObject private var store: SettingsStore
+    @EnvironmentObject private var auth: ParentalAuth
+    @EnvironmentObject private var volume: VolumeCapController
+    @EnvironmentObject private var usage: UsageTracker
     @Environment(\.scenePhase) private var scenePhase
 
     private enum Phase {
@@ -67,7 +67,7 @@ struct RootView: View {
                 exitKidMode()
             }
         }
-        .onChange(of: scenePhase) { _, newPhase in
+        .onChange(of: scenePhase) { newPhase in
             handleScenePhase(newPhase)
         }
     }

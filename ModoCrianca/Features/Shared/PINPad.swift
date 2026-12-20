@@ -69,7 +69,7 @@ struct PINPad: View {
         .padding(.horizontal, 24)
         .padding(.vertical, 28)
         .frame(maxWidth: 420)
-        .onChange(of: errorText) { _, newValue in
+        .onChange(of: errorText) { newValue in
             guard newValue != nil else { return }
             entered = ""
             withAnimation(.linear(duration: 0.4)) { shake += 1 }

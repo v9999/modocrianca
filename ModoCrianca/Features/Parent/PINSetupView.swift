@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Criação / troca da senha parental (digita e confirma).
 struct PINSetupView: View {
-    @Environment(ParentalAuth.self) private var auth
+    @EnvironmentObject private var auth: ParentalAuth
 
     var title: String = "Crie a senha parental"
     var onComplete: () -> Void

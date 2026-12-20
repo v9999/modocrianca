@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Escolha dos apps que aparecem na tela da criança.
 struct AllowedAppsEditorView: View {
-    @Environment(SettingsStore.self) private var store
+    @EnvironmentObject private var store: SettingsStore
 
     @State private var showCustomSheet = false
 

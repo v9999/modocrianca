@@ -1,10 +1,9 @@
+import Combine
 import Foundation
 import LocalAuthentication
-import Observation
 
 /// Senha parental: criação, verificação, bloqueio por tentativas e biometria.
-@Observable
-final class ParentalAuth {
+final class ParentalAuth: ObservableObject {
     private static let pinAccount = "parental.pin.v2"
     private static let attemptsKey = "parental.failedAttempts"
     private static let lockoutKey = "parental.lockoutUntil"
@@ -15,10 +14,10 @@ final class ParentalAuth {
     static let minPINLength = 4
     static let maxPINLength = 6
 
-    @ObservationIgnored private let defaults: UserDefaults
+    private let defaults: UserDefaults
 
-    private(set) var failedAttempts: Int
-    private(set) var lockoutUntil: Date?
+    @Published private(set) var failedAttempts: Int
+    @Published private(set) var lockoutUntil: Date?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

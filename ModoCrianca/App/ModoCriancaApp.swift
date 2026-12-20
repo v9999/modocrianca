@@ -2,18 +2,18 @@ import SwiftUI
 
 @main
 struct ModoCriancaApp: App {
-    @State private var store = SettingsStore()
-    @State private var auth = ParentalAuth()
-    @State private var volume = VolumeCapController()
-    @State private var usage = UsageTracker()
+    @StateObject private var store = SettingsStore()
+    @StateObject private var auth = ParentalAuth()
+    @StateObject private var volume = VolumeCapController()
+    @StateObject private var usage = UsageTracker()
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(store)
-                .environment(auth)
-                .environment(volume)
-                .environment(usage)
+                .environmentObject(store)
+                .environmentObject(auth)
+                .environmentObject(volume)
+                .environmentObject(usage)
                 .tint(Theme.accent)
         }
     }
