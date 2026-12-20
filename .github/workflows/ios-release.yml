@@ -1,0 +1,144 @@
+name: iOS Release (IPA)
+
+# Gera um IPA assinado e, opcionalmente, envia para o TestFlight.
+# Só roda manualmente (Actions › iOS Release › Run workflow).
+#
+# Exige conta paga no Apple Developer Program e estes secrets no repositório:
+#   APPLE_TEAM_ID              -> Team ID (10 caracteres, em developer.apple.com › Membership)
+#   ASC_KEY_ID                 -> ID da chave da API do App Store Connect
+#   ASC_ISSUER_ID              -> Issuer ID da chave da API
+#   ASC_PRIVATE_KEY            -> conteúdo do arquivo AuthKey_XXXX.p8 (texto, com BEGIN/END)
+#
+# O bundle id em project.yml precisa ser único e seu (ex.: br.com.seunome.modocrianca).
+#
+# Sem os secrets, o workflow termina em verde com um aviso e não gera IPA.
+# Não testado neste ambiente (sem Mac): se o primeiro run falhar, veja o log
+# do passo "Archive" — normalmente é bundle id/Team/API key.
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_testflight:
+        description: "Enviar para o TestFlight depois de gerar o IPA"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    name: Archive assinado + IPA
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verificar secrets de assinatura
+        id: check
+        env:
+          HAS_TEAM: ${{ secrets.APPLE_TEAM_ID != '' }}
+          HAS_KEY: ${{ secrets.ASC_KEY_ID != '' }}
+          HAS_ISSUER: ${{ secrets.ASC_ISSUER_ID != '' }}
+          HAS_P8: ${{ secrets.ASC_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_TEAM" = "true" ] && [ "$HAS_KEY" = "true" ] && [ "$HAS_ISSUER" = "true" ] && [ "$HAS_P8" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secrets de assinatura ausentes (APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY). Nada foi gerado."
+          fi
+
+      - name: Instalar XcodeGen
+        if: steps.check.outputs.ready == 'true'
+        run: brew install xcodegen
+
+      - name: Gerar o projeto Xcode
+        if: steps.check.outputs.ready == 'true'
+        run: xcodegen generate
+
+      - name: Preparar chave da API
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          printf '%s' "$ASC_PRIVATE_KEY" | tr -d '\r' > "$RUNNER_TEMP/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+          chmod 600 "$ASC_KEY_PATH"
+
+      - name: Archive (assinatura automática via API)
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ModoCrianca.xcodeproj \
+            -scheme ModoCrianca \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/ModoCrianca.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            archive | tee "$RUNNER_TEMP/archive.log" | tail -n 40
+
+      - name: Exportar IPA
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>uploadSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$RUNNER_TEMP/ModoCrianca.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/ipa" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Publicar o IPA
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ModoCrianca-ipa
+          path: ${{ runner.temp }}/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Enviar para o TestFlight
+        if: steps.check.outputs.ready == 'true' && inputs.upload_testflight
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          cp "$ASC_KEY_PATH" ~/.appstoreconnect/private_keys/
+          IPA=$(ls "$RUNNER_TEMP"/ipa/*.ipa | head -n 1)
+          xcrun altool --upload-app -f "$IPA" -t ios \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"

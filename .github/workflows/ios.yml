@@ -1,0 +1,62 @@
+name: iOS
+
+# Compila o projeto no simulador de iPad a cada push/PR.
+# Não precisa de conta paga da Apple, certificado nem segredo nenhum.
+# O .app gerado é para o Simulador (não instala em iPad físico).
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - ".gitignore"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (iPad Simulator)
+    runs-on: macos-15
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Mostrar toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Instalar XcodeGen e xcbeautify
+        run: brew install xcodegen xcbeautify
+
+      - name: Gerar o projeto Xcode
+        run: xcodegen generate
+
+      - name: Compilar para iPad Simulator (sem assinatura)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ModoCrianca.xcodeproj \
+            -scheme ModoCrianca \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build | xcbeautify
+
+      - name: Publicar o .app do simulador
+        uses: actions/upload-artifact@v4
+        with:
+          name: ModoCrianca-simulator
+          path: build/Build/Products/Debug-iphonesimulator/ModoCrianca.app
+          if-no-files-found: error
+          retention-days: 14
