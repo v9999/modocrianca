@@ -1,4 +1,4 @@
-# Modo Criança — iPadOS 17
+# Modo Criança
 
 App SwiftUI (iPad-only) que funciona como uma "tela infantil" com senha parental,
 apps liberados, teto de volume e limite diário de uso.
