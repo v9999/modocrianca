@@ -1,0 +1,26 @@
+# Projeto Xcode gerado pelo XcodeGen (rode `xcodegen generate`).
+# Se você optar por manter o .xcodeproj versionado, remova a linha abaixo.
+*.xcodeproj
+
+# Build / Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# macOS
+.DS_Store
+
+# Segredos / arquivos locais
+*.p8
+*.p12
+*.mobileprovision
+*.env
