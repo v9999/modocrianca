@@ -33,12 +33,19 @@ struct AllowedApp: Identifiable, Codable, Hashable {
         return URL(string: "\(trimmed)://")
     }
 
-    /// Esquema normalizado, usado para evitar duplicatas no catálogo.
+    /// Chave normalizada, usada para evitar duplicatas no catálogo.
+    ///
+    /// "youtube://" e "youtube" viram "youtube"; endereços completos como
+    /// "https://www.apple.com" viram só o esquema ("https"). Atalhos
+    /// (`shortcuts://run-shortcut?name=...`) mantêm o nome inteiro, porque
+    /// todos usam o mesmo esquema e precisam continuar distintos.
     var normalizedScheme: String {
-        urlScheme
+        let trimmed = urlScheme
             .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "://", with: "")
             .lowercased()
+        if trimmed.hasPrefix("shortcuts://") { return trimmed }
+        let unified = trimmed.replacingOccurrences(of: "://", with: "/")
+        return unified.components(separatedBy: "/").first ?? unified
     }
 }
 

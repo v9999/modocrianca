@@ -4,20 +4,23 @@ import SwiftUI
 struct ParentHomeView: View {
     @EnvironmentObject private var store: SettingsStore
     @EnvironmentObject private var usage: UsageTracker
+    @EnvironmentObject private var guidedAccess: GuidedAccessController
 
     var startKidMode: () -> Void
 
     @State private var showPINChange = false
+    @State private var showGuidedAccessWarning = false
+    @State private var showAutoLockHint = false
 
     var body: some View {
         NavigationStack {
             List {
                 startSection
+                guidedAccessSection
                 appsSection
                 volumeSection
                 timeSection
                 securitySection
-                helpSection
                 limitationsFooter
             }
             .navigationTitle("Modo Criança")
@@ -33,6 +36,24 @@ struct ParentHomeView: View {
                     }
                 }
             }
+            .confirmationDialog(
+                "Acesso Guiado desligado",
+                isPresented: $showGuidedAccessWarning,
+                titleVisibility: .visible
+            ) {
+                Button("Iniciar mesmo assim") { startKidMode() }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Sem o Acesso Guiado, a criança sai do app pelo botão Início. Ative em Ajustes › Acessibilidade › Acesso Guiado.")
+            }
+            .alert("Trave o iPad com 3 cliques", isPresented: $showAutoLockHint) {
+                Button("Entendi") {}
+            } message: {
+                Text("O iPad não autorizou o bloqueio automático — esse recurso só existe em aparelho gerenciado por escola/empresa.\n\nCom o app aberto, dê três cliques no botão Início, toque em Opções, desative “Botões de Volume” e toque em Iniciar.")
+            }
+            .onAppear {
+                guidedAccess.refresh()
+            }
         }
     }
 
@@ -40,7 +61,7 @@ struct ParentHomeView: View {
 
     private var startSection: some View {
         Section {
-            Button(action: startKidMode) {
+            Button(action: startKidModeTapped) {
                 HStack(spacing: 14) {
                     Image(systemName: "figure.and.child.holdinghands")
                         .font(.title2)
@@ -63,6 +84,35 @@ struct ParentHomeView: View {
             .tint(Theme.accent)
         } footer: {
             Text("A senha parental é necessária para sair do modo criança.")
+        }
+    }
+
+    private var guidedAccessSection: some View {
+        Section {
+            NavigationLink {
+                SetupGuideView()
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: guidedAccess.isEnabled ? "lock.shield.fill" : "exclamationmark.triangle.fill")
+                        .font(.title3)
+                        .foregroundStyle(guidedAccess.isEnabled ? Theme.success : .orange)
+                        .frame(width: 30)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(guidedAccess.isEnabled ? "Acesso Guiado ligado" : "Acesso Guiado desligado")
+                            .font(.subheadline.weight(.semibold))
+                        Text(guidedAccess.isEnabled
+                             ? "Toque em Iniciar e depois dê 3 cliques no botão Início."
+                             : "Sem ele, a criança sai pelo botão Início.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        } footer: {
+            if !guidedAccess.isEnabled {
+                Text("Ative em Ajustes › Acessibilidade › Acesso Guiado e defina um código.")
+            }
         }
     }
 
@@ -123,15 +173,12 @@ struct ParentHomeView: View {
             Button("Trocar senha parental") {
                 showPINChange = true
             }
-        }
-    }
 
-    private var helpSection: some View {
-        Section("Bloqueio de verdade") {
-            NavigationLink {
-                SetupGuideView()
-            } label: {
-                Label("Como travar o iPad na tela da criança", systemImage: "lock.shield.fill")
+            if guidedAccess.autoUnsupported {
+                Button("Tentar bloqueio automático de novo") {
+                    guidedAccess.resetAutoDetection()
+                    Haptics.tap()
+                }
             }
         }
     }
@@ -142,9 +189,32 @@ struct ParentHomeView: View {
         } footer: {
             Text("""
             Este app controla o que aparece na tela e o volume enquanto está aberto. \
-            O bloqueio de outros apps e da saída para a Tela Inicial é feito pelo \
-            Acesso Guiado do iOS — veja o guia acima.
+            O bloqueio do botão Início e dos outros apps é feito pelo Acesso Guiado \
+            e pelo Tempo de Uso — veja o guia acima.
             """)
+        }
+    }
+
+    // MARK: - Ações
+
+    private func startKidModeTapped() {
+        guard guidedAccess.isEnabled else {
+            showGuidedAccessWarning = true
+            return
+        }
+
+        if guidedAccess.autoUnsupported {
+            startKidMode()
+            return
+        }
+
+        // Em iPad supervisionado o sistema prende o app sozinho; em iPad
+        // pessoal isto retorna false e mostramos as instruções dos 3 cliques.
+        guidedAccess.requestStart { success in
+            startKidMode()
+            if !success {
+                showAutoLockHint = true
+            }
         }
     }
 

@@ -3,7 +3,7 @@ import UIKit
 
 /// Máquina de estados principal.
 ///
-/// `.gate`    → tela de senha (estado inicial sempre que o app abre)
+/// `.gate`    → tela de senha (estado inicial quando o app abre fora do modo criança)
 /// `.parent`  → painel dos pais
 /// `.kid`     → tela da criança
 struct RootView: View {
@@ -11,6 +11,7 @@ struct RootView: View {
     @EnvironmentObject private var auth: ParentalAuth
     @EnvironmentObject private var volume: VolumeCapController
     @EnvironmentObject private var usage: UsageTracker
+    @EnvironmentObject private var guidedAccess: GuidedAccessController
     @Environment(\.scenePhase) private var scenePhase
 
     private enum Phase {
@@ -18,6 +19,10 @@ struct RootView: View {
         case parent
         case kid
     }
+
+    /// Fica gravado em disco: se a criança sair pelo botão Início (ou fechar o
+    /// app) e voltar, o app reabre direto no modo criança, não na tela dos pais.
+    private static let kidModeKey = "kidMode.active"
 
     @State private var phase: Phase = .gate
     @State private var needsPINSetup = false
@@ -57,7 +62,7 @@ struct RootView: View {
             }
         }
         .onAppear {
-            needsPINSetup = !auth.hasPIN
+            restoreState()
         }
         .sheet(isPresented: $showExitGate) {
             ParentGateView(
@@ -85,11 +90,19 @@ struct RootView: View {
 
     // MARK: - Transições
 
+    private func restoreState() {
+        needsPINSetup = !auth.hasPIN
+
+        let wasInKidMode = UserDefaults.standard.bool(forKey: Self.kidModeKey)
+        if wasInKidMode, auth.hasPIN {
+            activateKidRuntime()
+            phase = .kid
+        }
+    }
+
     private func startKidMode() {
-        volume.start(cap: store.settings.volumeCap)
-        usage.configure(limitMinutes: store.settings.dailyLimitMinutes)
-        usage.start()
-        UIApplication.shared.isIdleTimerDisabled = true
+        UserDefaults.standard.set(true, forKey: Self.kidModeKey)
+        activateKidRuntime()
         kidLocked = false
         launchedExternalApp = false
         wentToBackground = false
@@ -98,7 +111,16 @@ struct RootView: View {
         }
     }
 
+    private func activateKidRuntime() {
+        volume.start(cap: store.settings.volumeCap)
+        usage.configure(limitMinutes: store.settings.dailyLimitMinutes)
+        usage.start()
+        UIApplication.shared.isIdleTimerDisabled = true
+    }
+
     private func exitKidMode() {
+        UserDefaults.standard.set(false, forKey: Self.kidModeKey)
+        guidedAccess.requestEnd()
         usage.stop()
         volume.stop()
         UIApplication.shared.isIdleTimerDisabled = false

@@ -6,6 +6,7 @@ struct ModoCriancaApp: App {
     @StateObject private var auth = ParentalAuth()
     @StateObject private var volume = VolumeCapController()
     @StateObject private var usage = UsageTracker()
+    @StateObject private var guidedAccess = GuidedAccessController()
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +15,7 @@ struct ModoCriancaApp: App {
                 .environmentObject(auth)
                 .environmentObject(volume)
                 .environmentObject(usage)
+                .environmentObject(guidedAccess)
                 .tint(Theme.accent)
         }
     }
